@@ -15,12 +15,16 @@ namespace ZuruiPointer
             {
                 if (!first) return;
                 Application.EnableVisualStyles();
-                using (var tray = new TrayContext()) Application.Run(tray);
+                var app = new System.Windows.Application
+                {
+                    ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown
+                };
+                using (var tray = new TrayContext()) app.Run();
             }
         }
     }
 
-    internal sealed class TrayContext : ApplicationContext
+    internal sealed class TrayContext : IDisposable
     {
         private readonly Pointer pointer = new Pointer(new WindowsInput());
         private readonly Icon active = new Icon(typeof(TrayContext), "pointer.ico");
@@ -29,13 +33,23 @@ namespace ZuruiPointer
         private readonly ContextMenuStrip menu = new ContextMenuStrip();
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 1000 };
 
+        private readonly Flyout flyout = new Flyout();
+
         public TrayContext()
         {
-            menu.Items.Add("終了", null, (s, e) => ExitThread());
+            menu.Items.Add("終了", null, (s, e) =>
+            {
+                flyout.Exiting = true;
+                System.Windows.Application.Current.Shutdown();
+            });
             tray.ContextMenuStrip = menu;
             tray.MouseClick += (s, e) =>
             {
                 if (e.Button != MouseButtons.Left) return;
+                flyout.OpenAtTray();
+            };
+            flyout.ToggleRequested += () =>
+            {
                 pointer.Toggle();
                 UpdateMode();
             };
@@ -51,6 +65,7 @@ namespace ZuruiPointer
 
         private void UpdateMode()
         {
+            flyout.RenderMode(!pointer.Paused);
             tray.Icon = pointer.Paused ? paused : active;
             tray.Text = Pointer.Tooltip(pointer.Paused ? State.Paused : State.Ready);
             timer.Enabled = !pointer.Paused;
@@ -58,22 +73,22 @@ namespace ZuruiPointer
 
         private void SessionChanged(object sender, SessionSwitchEventArgs e)
         {
-            if (e.Reason == SessionSwitchReason.SessionLock) pointer.Locked = true;
+            if (e.Reason == SessionSwitchReason.SessionLock)
+            {
+                pointer.Locked = true;
+                flyout.Dispatcher.BeginInvoke(new Action(() => { if (flyout.IsVisible) flyout.Hide(); }));
+            }
             if (e.Reason == SessionSwitchReason.SessionUnlock) pointer.Locked = false;
         }
 
-        protected override void Dispose(bool disposing)
+        public void Dispose()
         {
-            if (disposing)
-            {
-                SystemEvents.SessionSwitch -= SessionChanged;
-                timer.Dispose();
-                tray.Dispose();
-                menu.Dispose();
-                active.Dispose();
-                paused.Dispose();
-            }
-            base.Dispose(disposing);
+            SystemEvents.SessionSwitch -= SessionChanged;
+            timer.Dispose();
+            tray.Dispose();
+            menu.Dispose();
+            active.Dispose();
+            paused.Dispose();
         }
     }
 }

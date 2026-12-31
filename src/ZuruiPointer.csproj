@@ -1,15 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
-    <Version>1.5.0</Version>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Version>1.7.0</Version>
     <OutputType>WinExe</OutputType>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>ZuruiPointer</AssemblyName>
+    <AssemblyName>PointerAssist</AssemblyName>
     <RootNamespace>ZuruiPointer</RootNamespace>
-    <Product>ずるいポインタ</Product>
-    <Title>ずるいポインタ</Title>
+    <Product>Pointer Assist</Product>
+    <Title>Pointer Assist</Title>
     <Description>Windows 11 用マウス操作ユーティリティ</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>pointer.ico</ApplicationIcon>

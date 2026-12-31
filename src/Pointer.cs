@@ -16,13 +16,13 @@ namespace ZuruiPointer
         private const uint Interval = 120_000;
         public volatile bool Locked;
 
-        public static string Tooltip(State state) => "ずるいポインタ  " + (state switch
+        public static string Tooltip(State state) => "Pointer Assist  " + (state switch
         {
-            State.Paused => "OFF ・ クリックで再開",
+            State.Paused => "OFF ・ クリックで操作",
             State.Failed => "ON ・ 移動失敗、再試行待ち",
             State.Unavailable => "ON ・ 入力時刻を取得できません",
             State.Unconfirmed => "ON ・ 入力の更新を確認できません",
-            _ => "ON ・ クリックで停止"
+            _ => "ON ・ クリックで操作"
         });
 
         private readonly IInput input;

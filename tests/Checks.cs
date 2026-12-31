@@ -94,6 +94,20 @@ namespace ZuruiPointer
                   Coordinates.Absolute(0, 0, 0) == -1, "multi-monitor mapping and invalid bounds");
             Check(Coordinates.Neighbour(-1, 0) == -2 && Coordinates.Neighbour(-1920, 0) == -1919,
                   "stay inside monitor");
+            foreach (var screen in new[] { (left:-1920, right:0, top:-180, bottom:900),
+                                            (left:0, right:3840, top:0, bottom:2160) })
+            {
+                foreach (int edge in new[] { screen.left, screen.right - 1 })
+                foreach (int y in new[] { screen.top, screen.bottom - 1 })
+                {
+                    int neighbor = Coordinates.Neighbour(edge, screen.right);
+                    int Pixel(int x, int origin, int span) =>
+                        origin + (int)(((long)Coordinates.Absolute(x, origin, span) * span) >> 16);
+                    Check(neighbor >= screen.left && neighbor < screen.right && Math.Abs(neighbor - edge) == 1
+                          && Pixel(neighbor, -1920, 5760) == neighbor && Pixel(edge, -1920, 5760) == edge
+                          && Pixel(y, -180, 2340) == y, $"corner round trip ({edge}, {y})");
+                }
+            }
             var motion = WindowsInput.Motion(123, 456);
             Check(motion.Type == 0 && motion.Mouse.Flags == 0xe001 && motion.Mouse.Data == 0 &&
                   motion.Mouse.X == 123 && motion.Mouse.Y == 456, "only absolute mouse motion");
@@ -126,12 +140,14 @@ namespace ZuruiPointer
                 && header.CorHeader.EntryPointTokenOrRelativeVirtualAddress != 0, "AnyCPU Windows GUI");
             Check(header.PEHeader.ResourceTableDirectory.Size > 0, "embedded resources");
             var md = pe.GetMetadataReader();
+            Check(md.GetString(md.GetAssemblyDefinition().Name) == "PointerAssist", "application name");
+            Check(Enum.GetValues<State>().All(s => Pointer.Tooltip(s).StartsWith("Pointer Assist")), "tray branding");
             var resources = md.ManifestResources.Select(r => md.GetString(md.GetManifestResource(r).Name)).ToArray();
             Check(resources.Contains("ZuruiPointer.pointer.ico") && resources.Contains("ZuruiPointer.paused.ico"), "both tray icons embedded");
             var types = md.TypeDefinitions.Select(t => md.GetString(md.GetTypeDefinition(t).Name)).ToArray();
-            Check(types.Contains("TrayContext") && !types.Contains("Dashboard") && !types.Contains("Settings"), "no dashboard or old settings");
+            Check(types.Contains("TrayContext") && types.Contains("Flyout") && !types.Contains("Dashboard") && !types.Contains("Settings"), "tray flyout without old settings");
             var refs = md.AssemblyReferences.Select(r => md.GetString(md.GetAssemblyReference(r).Name));
-            Check(!refs.Except(new[] { "mscorlib", "System", "System.Core", "System.Drawing", "System.Windows.Forms" }).Any(),
+            Check(!refs.Except(new[] { "mscorlib", "System", "System.Core", "System.Drawing", "System.Windows.Forms", "PresentationCore", "PresentationFramework", "WindowsBase", "System.Xaml" }).Any(),
                   "framework assemblies only");
         }
     }
